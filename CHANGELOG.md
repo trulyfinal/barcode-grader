@@ -1,5 +1,11 @@
 # barcode-grader
 
+## 0.1.1
+
+### Patch Changes
+
+- [`baa4c82`](https://github.com/trulyfinal/barcode-grader/commit/baa4c823809b2b25d4b2c46e66e4dc927430dbb0) Thanks [@shizhigu](https://github.com/shizhigu)! - A 14-digit ITF with a wrong check digit is now graded as the ITF-14 it is meant to be (its own aperture and quiet zones), with the check digit reported separately. GTINs starting 050–059 get a "check": GS1's public prefix list has them as GS1 US reserved for future use.
+
 ## 0.1.0
 
 First public release.

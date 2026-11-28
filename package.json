@@ -1,6 +1,6 @@
 {
   "name": "barcode-grader",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Find every barcode and 2D code in a PDF or image and check it against GS1's rules: check digit, size, bar height, quiet zones, contrast, and a predicted ISO/IEC 15416/15415 grade.",
   "license": "MIT",
   "author": "Agentic Flow LLC",
