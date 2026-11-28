@@ -32,7 +32,7 @@ Checks
                           the default), fail (only what will likely fail), never
   --min-grade <A-D>       a code predicted below this grade will likely fail
   --allow-empty           a file without any code is fine (exit 0, not 2)
-  --pages 1,3             only these pages (PDF; default: all, up to 40)
+  --pages 1,3-5           only these pages or ranges (PDF; default: all, up to 40)
   --width <mm>            a picture's printed width, when the file has no resolution
   --dpi <n>               a picture's resolution, overriding the file's
   --process <name>        the print process, noted beside the measured bar width
@@ -115,6 +115,23 @@ function expand(arg: string): string[] {
   return walk(root, depth, hidden).filter((f) => ARTWORK.test(f) && re.test(f)).map((f) => (first === 0 ? f : `${base}/${f}`));
 }
 
+function parsePages(value: string): number[] {
+  const pages: number[] = [];
+  for (const part of value.split(",")) {
+    const range = part.match(/^(\d+)-(\d+)$/);
+    if (range) {
+      const from = Number(range[1]), to = Number(range[2]);
+      if (from < 1 || to < from) throw new UsageError(`--pages takes page numbers and ranges like 1,3-5. Got: ${part}`);
+      for (let n = from; n <= to; n++) pages.push(n);
+    } else {
+      const n = Number(part);
+      if (!Number.isInteger(n) || n < 1) throw new UsageError(`--pages takes page numbers and ranges like 1,3-5. Got: ${part}`);
+      pages.push(n);
+    }
+  }
+  return [...new Set(pages)];
+}
+
 function parseReports(values: string[]): { format: Format; file: string }[] {
   const split = new RegExp(`,(?=(?:${FORMATS.join("|")})=)`);
   return values.flatMap((v) => v.split(split)).map((pair) => {
@@ -167,7 +184,7 @@ async function main(): Promise<number> {
     return n;
   };
   const opts = {
-    pages: values.pages ? values.pages.split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0) : undefined,
+    pages: values.pages ? parsePages(values.pages) : undefined,
     widthMm: positive("width"),
     dpi: positive("dpi"),
     process: process_,

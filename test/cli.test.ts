@@ -233,6 +233,16 @@ describe("report formats and files", () => {
     const png = corpus("png-ean13-100-600-600.png");
     expect(JSON.parse(run([png, "--json", "--dpi", "300", "--process", "flexo"]).out).codes[0].size.magnification).toBe(200);
   });
+
+  it("accepts --pages ranges and rejects bad parts", () => {
+    const single = JSON.parse(run([example, "--json", "--pages", "1"]).out).codes;
+    expect(JSON.parse(run([example, "--json", "--pages", "1-1"]).out).codes).toEqual(single);
+    for (const bad of ["x", "0", "4-2"]) {
+      const r = run([example, "--pages", bad]);
+      expect(r.code).toBe(2);
+      expect(r.err).toContain(`--pages takes page numbers and ranges like 1,3-5. Got: ${bad}`);
+    }
+  });
 });
 
 // The action is a bash script inside action.yml: taken out here and run as GitHub would, with
