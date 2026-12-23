@@ -233,7 +233,7 @@ async function detect(src: PageSource, n: number, page: { w: number; h: number }
 export type FindOptions = { pages?: number[]; maxPages?: number; onProgress?: (msg: string) => void };
 
 /** Every code on the chosen pages (all, up to 40, by default), each with its close-up at print resolution. */
-export async function findCodes(src: PageSource | ImageSource, read: Reader, o: FindOptions = {}): Promise<{ codes: CloseUpCode[]; texts: Map<number, PageText | null> }> {
+export async function findCodes(src: PageSource | ImageSource, read: Reader, o: FindOptions = {}): Promise<{ codes: CloseUpCode[]; texts: Map<number, PageText | null>; skippedPages?: number }> {
   const out: CloseUpCode[] = [];
   const texts = new Map<number, PageText | null>();
   if (src.kind === "image") {
@@ -265,6 +265,7 @@ export async function findCodes(src: PageSource | ImageSource, read: Reader, o: 
   }
   const all = Array.from({ length: Math.min(src.pageCount, o.maxPages ?? 40) }, (_, i) => i + 1);
   const pages = o.pages?.length ? o.pages.filter((n) => n >= 1 && n <= src.pageCount) : all;
+  const skippedPages = o.pages?.length ? 0 : Math.max(0, src.pageCount - all.length);
   for (const n of pages) {
     o.onProgress?.(`page ${n}`);
     const page = await src.size(n);
@@ -304,7 +305,7 @@ export async function findCodes(src: PageSource | ImageSource, read: Reader, o: 
       });
     }
   }
-  return { codes: out, texts };
+  return { codes: out, texts, ...(skippedPages ? { skippedPages } : {}) };
 }
 
 function crop(img: RGBA, x0: number, y0: number, w: number, h: number): RGBA {

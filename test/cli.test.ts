@@ -233,6 +233,47 @@ describe("report formats and files", () => {
     const png = corpus("png-ean13-100-600-600.png");
     expect(JSON.parse(run([png, "--json", "--dpi", "300", "--process", "flexo"]).out).codes[0].size.magnification).toBe(200);
   });
+
+  it("reports when the default 40-page cap skips pages, unless --pages was given", () => {
+    const blankPdf = (pages: number) => {
+      const kids = Array.from({ length: pages }, (_, i) => `${3 + i} 0 R`).join(" ");
+      const objs = [
+        "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+        `2 0 obj\n<< /Type /Pages /Kids [${kids}] /Count ${pages} >>\nendobj\n`,
+        ...Array.from({ length: pages }, (_, i) => `${3 + i} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 72 72] >>\nendobj\n`),
+      ];
+      let out = "%PDF-1.4\n";
+      const offsets = [0];
+      for (const o of objs) { offsets.push(Buffer.byteLength(out, "latin1")); out += o; }
+      const xref = Buffer.byteLength(out, "latin1");
+      out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+      for (let i = 1; i <= objs.length; i++) out += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+      return Buffer.from(`${out}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`, "latin1");
+    };
+    writeFileSync(join(dir, "forty-five.pdf"), blankPdf(45));
+    writeFileSync(join(dir, "forty.pdf"), blankPdf(40));
+
+    const capped = run(["forty-five.pdf"], { cwd: dir });
+    expect(capped.code).toBe(2);
+    expect(capped.out).toBe("forty-five.pdf: no barcodes or 2D codes found on the first 40 of 45 pages; use --pages for the rest\n");
+
+    const cappedJson = run(["forty-five.pdf", "--json", "--allow-empty"], { cwd: dir });
+    expect(cappedJson.code).toBe(0);
+    const parsed = JSON.parse(cappedJson.out);
+    expect(parsed).toMatchObject({ pages: 45, skippedPages: 5 });
+    const v = new Ajv().compile(JSON.parse(readFileSync(join(root, "schema/report.schema.json"), "utf8")));
+    expect(v(parsed), JSON.stringify(v.errors)).toBe(true);
+
+    const chosen = run(["forty-five.pdf", "--pages", "41"], { cwd: dir });
+    expect(chosen.code).toBe(2);
+    expect(chosen.out).toBe("forty-five.pdf: no barcodes or 2D codes found on 45 pages\n");
+    const chosenJson = JSON.parse(run(["forty-five.pdf", "--pages", "41", "--json"], { cwd: dir }).out);
+    expect("skippedPages" in chosenJson).toBe(false);
+
+    const exact = run(["forty.pdf"], { cwd: dir });
+    expect(exact.code).toBe(2);
+    expect(exact.out).toBe("forty.pdf: no barcodes or 2D codes found on 40 pages\n");
+  });
 });
 
 // The action is a bash script inside action.yml: taken out here and run as GitHub would, with
