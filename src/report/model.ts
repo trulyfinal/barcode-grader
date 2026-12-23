@@ -106,7 +106,8 @@ export function measurementRows(c: CodeReport): [string, string][] {
 /** A file's first line: how many codes, on how many pages, and whether sizes were measured. */
 export function fileLine(r: FileReport): string {
   const n = r.codes.length;
-  return `${n === 0 ? "no barcodes or 2D codes found" : `${n} code${n === 1 ? "" : "s"}`}${r.kind === "pdf" ? ` on ${r.pages} page${r.pages === 1 ? "" : "s"}` : ""}${r.sized ? "" : " (no print size: sizes not measured)"}`;
+  const pages = r.kind !== "pdf" ? "" : r.skippedPages ? ` on the first ${r.pages - r.skippedPages} of ${r.pages} pages; use --pages for the rest` : ` on ${r.pages} page${r.pages === 1 ? "" : "s"}`;
+  return `${n === 0 ? "no barcodes or 2D codes found" : `${n} code${n === 1 ? "" : "s"}`}${pages}${r.sized ? "" : " (no print size: sizes not measured)"}`;
 }
 
 /** Whether a code's page is worth naming: only in a PDF of several pages. */

@@ -18,20 +18,22 @@ export type GradeOptions = FindOptions & {
 export type FileReport = {
   kind: "pdf" | "image";
   pages: number;
+  /** pages left out by the default page cap, when it applied */
+  skippedPages?: number;
   /** whether sizes could be measured (a PDF always; a picture with a resolution or a given width) */
   sized: boolean;
   codes: CodeReport[];
 };
 
 export async function gradeSource(src: PageSource | ImageSource, read: Reader, o: GradeOptions = {}): Promise<FileReport> {
-  const { codes, texts } = await findCodes(src, read, o);
+  const { codes, texts, skippedPages } = await findCodes(src, read, o);
   const reports = gradeCodes(codes, {
     process: o.process ?? null,
     unsizedHint: "The file has no print size: pass its printed width (--width <mm>) or resolution (--dpi) to measure the code's size.",
   }, { texts: o.hri === false ? new Map() : texts });
   // in reading order: page, then top to bottom, then left to right
   reports.sort((a, b) => a.page - b.page || (Math.abs(a.box.y - b.box.y) > 0.02 ? a.box.y - b.box.y : a.box.x - b.box.x));
-  return { kind: src.kind, pages: src.kind === "pdf" ? src.pageCount : 1, sized: src.kind === "pdf" || !!src.pxPerMm, codes: reports };
+  return { kind: src.kind, pages: src.kind === "pdf" ? src.pageCount : 1, ...(skippedPages ? { skippedPages } : {}), sized: src.kind === "pdf" || !!src.pxPerMm, codes: reports };
 }
 
 /** Pixels per mm for a picture: a given width wins, then a given dpi, then the file's own. */

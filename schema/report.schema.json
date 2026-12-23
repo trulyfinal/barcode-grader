@@ -41,6 +41,7 @@
         "file": { "type": "string", "description": "The file as it was named on the command line." },
         "kind": { "enum": ["pdf", "image"] },
         "pages": { "type": "integer", "minimum": 1, "description": "Pages in a PDF; 1 for a picture." },
+        "skippedPages": { "type": "integer", "minimum": 1, "description": "Pages left out by the default 40-page cap, when it applied." },
         "sized": { "type": "boolean", "description": "Whether sizes could be measured: a PDF always; a picture with a resolution or a given width." },
         "codes": { "type": "array", "items": { "$ref": "#/definitions/code" }, "description": "Every code found, in reading order: page, then top to bottom, then left to right." },
         "counts": {
